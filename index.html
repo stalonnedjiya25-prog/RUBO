@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rubo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0a7d4f">
+<meta name="claude:search" content="Une application simple en français pour calculer les roubles reçus à partir d’un montant en FCFA, voir la marge du changeur, lire des conseils contre les arnaques et noter ses envois. Elle ne transfère pas d’argent.">
+<style>
+:root{--fond:#f4f8f6;--texte:#10231c;--vert:#0a7d4f;--carte:#fff;--bord:#9bb5aa;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fond:#0e1c17;--texte:#e8f3ee;--carte:#182b23;--bord:#47665a;color-scheme:dark}}
+:root[data-theme="dark"]{--fond:#0e1c17;--texte:#e8f3ee;--carte:#182b23;--bord:#47665a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:18px/1.5 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:20px}
+details{margin:14px 0;background:var(--carte);border:1px solid var(--bord);border-radius:12px;padding:0 16px}
+summary{padding:16px 0;font-size:20px;font-weight:700;cursor:pointer}
+label{display:block;margin:10px 0}
+input,select,button{width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--bord);background:var(--carte);color:var(--texte)}
+button{background:var(--vert);color:#fff;border:0;font-weight:700;margin:8px 0}
+li{margin:8px 0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Rubo</h1>
+<p>Cette application ne transfère pas d’argent. Elle t’aide à calculer et à garder une trace.</p>
+
+<details>
+<summary>Calculer</summary>
+<label>Montant en FCFA<input id="m" inputmode="decimal"></label>
+<label>Taux de base<input id="b" inputmode="decimal"></label>
+<label>Taux du changeur<input id="c" inputmode="decimal"></label>
+<button id="calc">Voir le résultat</button>
+<p id="res" aria-live="polite"></p>
+</details>
+
+<details>
+<summary>Me protéger</summary>
+<ol>
+<li>Vérifie l’identité du changeur.</li>
+<li>Demande le taux avant l’envoi.</li>
+<li>Garde les reçus et les captures.</li>
+<li>Méfie-toi d’un taux trop beau.</li>
+<li>Ne partage jamais ton code secret.</li>
+</ol>
+</details>
+
+<details>
+<summary>Noter un envoi</summary>
+<label>Date<input id="date" type="date"></label>
+<label>Montant en FCFA<input id="somme" inputmode="numeric"></label>
+<label>Référence<input id="ref"></label>
+<label>Statut<select id="statut"><option>En attente</option><option>Reçu</option></select></label>
+<button id="add">Ajouter</button>
+<p id="msg" aria-live="polite"></p>
+<ul id="liste"></ul>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const lire=id=>Number($(id).value.replace(/\s/g,"").replace(",","."));
+$("calc").onclick=()=>{
+  const m=lire("m"),b=lire("b"),c=lire("c");
+  $("res").textContent=m>0&&b>0&&c>0
+    ?"Tu reçois "+Math.round(m/c)+" ₽. Marge du changeur : "+Math.round(m/b-m/c)+" ₽."
+    :"Remplis les 3 cases avec des nombres.";
+};
+let envois=[];
+try{const s=JSON.parse(localStorage.getItem("envois"));if(Array.isArray(s))envois=s}catch(e){}
+function garder(){
+  try{localStorage.setItem("envois",JSON.stringify(envois))}
+  catch(e){$("msg").textContent="Impossible d’enregistrer sur ce téléphone."}
+}
+function afficher(){
+  $("liste").textContent="";
+  envois.forEach((texte,i)=>{
+    const li=document.createElement("li"),x=document.createElement("button");
+    li.textContent=texte;
+    x.textContent="Supprimer";
+    x.onclick=()=>{envois.splice(i,1);afficher();garder()};
+    li.append(x);
+    $("liste").append(li);
+  });
+}
+$("add").onclick=()=>{
+  const d=$("date").value,s=$("somme").value;
+  if(!d||!s){$("msg").textContent="Mets la date et le montant.";return}
+  $("msg").textContent="";
+  envois.push(d+" | "+s+" FCFA | "+$("ref").value+" | "+$("statut").value);
+  afficher();garder();
+};
+afficher();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
